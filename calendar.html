@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>नेपाल कृषि क्यालेन्डर २०८३</title>
+  <style>
+    :root {
+      --primary: #2e7d32;
+      --light: #f1f8e9;
+      --accent: #f57c00;
+      --bg: #fafafa;
+      --text: #333;
+      --shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    * { box-sizing: border-box; font-family: 'Mukta', 'Noto Sans Devanagari', sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 20px; text-align: center; }
+    h1 { color: var(--primary); margin: 0 0 5px; font-size: 2rem; }
+    .subtitle { color: #666; margin-bottom: 30px; font-size: 1.1rem; }
+    
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 25px 15px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    
+    .month-circle {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--primary);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s, box-shadow 0.2s;
+      position: relative;
+    }
+    .month-circle:hover, .month-circle:active, .month-circle.active {
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px rgba(46, 125, 50, 0.4);
+    }
+    .month-circle.active::after {
+      content: '';
+      position: absolute;
+      width: 110%; height: 110%;
+      border: 3px solid var(--accent);
+      border-radius: 50%;
+      top: -5%; left: -5%;
+    }
+
+    #details {
+      background: white;
+      border-left: 6px solid var(--accent);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      padding: 25px;
+      margin: 30px auto 0;
+      max-width: 800px;
+      text-align: left;
+      min-height: 220px;
+    }
+    #details h2 { margin: 0 0 15px; color: var(--primary); font-size: 1.8rem; display: flex; align-items: center; gap: 10px; }
+    .section { margin-bottom: 15px; }
+    .section h3 { margin: 0 0 8px; font-size: 1.2rem; display: flex; align-items: center; gap: 6px; }
+    .section h3 .icon { font-size: 1.3rem; }
+    .list { margin: 0; padding-left: 20px; line-height: 1.6; font-size: 1.05rem; }
+    
+    .empty { color: #888; text-align: center; padding: 30px; font-size: 1.2rem; }
+    
+    .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; margin: 20px 0; }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.95rem; color: #555; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+
+    @media (max-width: 500px) {
+      .calendar-grid { grid-template-columns: repeat(3, 1fr); gap: 15px; }
+      .month-circle { font-size: 1rem; }
+      h1 { font-size: 1.6rem; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>🌾 नेपाल कृषि क्यालेन्डर २०८३</h1>
+<p class="subtitle">महिना छान्नुहोस् र कृषि गतिविधि हेर्नुहोस्</p>
+
+<div class="legend">
+  <div class="legend-item"><div class="dot" style="background:#4caf50"></div>रोप्ने / लगाउने</div>
+  <div class="legend-item"><div class="dot" style="background:#8d6e63"></div>मलखाद / गोडाइ</div>
+  <div class="legend-item"><div class="dot" style="background:#f57c00"></div>बाली व्यवस्थापन</div>
+  <div class="legend-item"><div class="dot" style="background:#d32f2f"></div>बाली उठाउने</div>
+</div>
+
+<div class="calendar-grid" id="grid">
+  <!-- Circles injected by JS -->
+</div>
+
+<div id="details">
+  <p class="empty">माथि कुनै महिनामा थिच्नुहोस् 👆</p>
+</div>
+
+<script>
+  const calendarData = {
+    "बैशाख": {
+      planting: ["आलु (मध्य/उच्च पहाड)", "गोलभेँडा, भाँटा रौपने", "उखु (वसन्त)", "गर्मी तरकारी"],
+      fertilizer: ["फलफूल बगैंचामा गोबर मल", "आलुमा माटो चढाउने र नाइट्रोजन"],
+      management: ["नर्सरी तयारी", "बारी खनजोत र मिलाउने"],
+      harvest: ["हिउँदे गहुँ, जौ सुरु", "तोरी उठाउने"]
+    },
+    "जेठ": {
+      planting: ["फापर (उच्च पहाड)", "मकै, कोदो रोप्ने", "गैंडा, करेला, फर्सी"],
+      fertilizer: ["आलुमा दोस्रो माटो चढाउने", "मकैमा टप ड्रेसिङ"],
+      management: ["धान रोप्न नर्सरी तयार", "प्रारम्भिक गोडाइ"],
+      harvest: ["माघे गहुँ", "मकै (तराई/तल्लो पहाड)"]
+    },
+    "असार": {
+      planting: ["मुख्य धान रोप्ने (तराई/पहाड)", "कोदो रोप्ने", "भाद्रको तरकारी नर्सरी"],
+      fertilizer: ["धान रोपेको १५ दिनपछि टप ड्रेस", "आलुमा पोट्यासियम माटो चढाउने"],
+      management: ["धान बारीमा निदाइ र पानी व्यवस्थापन", "मकैमा दोस्रो गोडाइ"],
+      harvest: ["हिउँदे सिमी", "तोरी र चना (बाँकी)"]
+    },
+    "श्रावण": {
+      planting: ["प्याज, लसुन रोप्ने", "धनियाँ, रायो", "आलु (उच्च पहाड)"],
+      fertilizer: ["मकैमा अन्तिम नाइट्रोजन", "धानमा रोग/कीरा व्यवस्थापन मल"],
+      management: ["धान बारीमा निदाइ/गोडाइ", "निकासी पानीको व्यवस्था"],
+      harvest: ["चाँडो पाक्ने धान (कुनै-कुनै जात)", "हरियो सिमी"]
+    },
+    "भाद्र": {
+      planting: ["मसुरो, चना (उच्च पहाड)", "गोलभेँडा, बन्दा नर्सरी", "हिउँदे तरकारी"],
+      fertilizer: ["प्याज र लसुनमा पोट्यासियम", "धानमा अन्तिम टप ड्रेस"],
+      management: ["दलहन बालीमा गोडाइ", "धान बारी सुकाउने तयारी"],
+      harvest: ["मकै (मध्य पहाड)", "धान (हिमाली/उच्च पहाड)"]
+    },
+    "आश्विन": {
+      planting: ["तोरी, जौ, गहुँ (तल्लो पहाड)", "सिमी, भटमास", "मसुरो (तराई)"],
+      fertilizer: ["आलुमा दोस्रो नाइट्रोजन", "फलफूल बगैंचामा मल"],
+      management: ["हिउँदे बाली सुरुवातमा गोडाइ", "धान कट्नु १ हप्ता अघि पानी निकाल्ने"],
+      harvest: ["मुख्य धान (तराई/मध्य पहाड)", "मकै (बाँकी)"]
+    },
+    "कार्तिक": {
+      planting: ["आलु (तराई/तल्लो पहाड)", "प्याज, लसुन रोप्ने", "गहुँ र तोरी (तराई)"],
+      fertilizer: ["गहुँ र तोरीमा टप ड्रेसिङ", "आलुमा माटो चढाउने"],
+      management: ["गहुँ र तोरीमा पहिलो गोडाइ", "धान भुस संकलन र थ्रेसिङ"],
+      harvest: ["धान (बाँकी भाग)", "उखु सुरु (तराई)"]
+    },
+    "मंसिर": {
+      planting: ["गहुँ (पहाड/उच्च पहाड)", "जौ, मसुरो, चना", "अलैँची टुसा लगाउने"],
+      fertilizer: ["सुन्तला/स्याउमा बोरन र गोबर मल", "प्याज/लसुनमा नित्तेन मल"],
+      management: ["जौ र गहुँमा निदाइ", "आलु र तरकारीमा गोडाइ"],
+      harvest: ["आलु (उच्च पहाड)", "अदुवा उठाउने", "गहुँ (तल्लो तराई)"]
+    },
+    "पौष": {
+      planting: ["उखु रोप्ने", "आलु (तराई)", "टनेल तरकारी नर्सरी"],
+      fertilizer: ["फर्सी र करेलामा पोट्यासियम", "सुकेको पातले छोप्ने (मल्चिङ)"],
+      management: ["गहुँ बारीमा सुकाइ व्यवस्थापन", "फ्रोस्टबाट जोगाउन पानी/धुवाँ"],
+      harvest: ["उखु काट्ने", "आलु (तल्लो पहाड)"]
+    },
+    "माघ": {
+      planting: ["आलु (मध्य पहाड)", "गर्मी तरकारी नर्सरी", "फलफूल बिरुवा लगाउने"],
+      fertilizer: ["गहुँ र तोरीमा फूल फुल्ने बेला मल", "फलफूलमा पोटासियम"],
+      management: ["गहुँ बारीमा दोस्रो गोडाइ", "निकासी र सुकाइ हेरचाह"],
+      harvest: ["उखु (केन्द्रीय तराई)", "तोरी र जौ सुरु", "आलु (मध्य पहाड)"]
+    },
+    "फाल्गुन": {
+      planting: ["धान (गर्मी/सिम), उखु (वसन्त)", "भाँटा, गोलभेँडा रौपने", "आलु (उच्च पहाड)"],
+      fertilizer: ["आलु र गोलभेँडामा माटो चढाउने", "फलफूल बगैंचा तयारी"],
+      management: ["हिउँदे बाली अन्तिम गोडाइ", "नर्सरी संरक्षण"],
+      harvest: ["तोरी, मसुरो, चना", "जौ र गहुँ सुरु", "सिमी उठाउने"]
+    },
+    "चैत": {
+      planting: ["धान नर्सरी (तराई/पहाड)", "गोलभेँडा, काँक्रे, करेला रोप्ने", "मकै सुरु"],
+      fertilizer: ["बारीमा गोबर मल मिलाउने", "फलफूलमा पोटासियम टप ड्रेस"],
+      management: ["बारी तयारी र पानी व्यवस्थापन", "प्रारम्भिक गोडाइ र निदाइ"],
+      harvest: ["गहुँ, चना, मसुरो", "आलु (तराई/मध्य पहाड)", "तोरी (बाँकी)"]
+    }
+  };
+
+  const grid = document.getElementById('grid');
+  const details = document.getElementById('details');
+  let activeMonth = null;
+
+  function renderGrid() {
+    grid.innerHTML = '';
+    Object.keys(calendarData).forEach(month => {
+      const btn = document.createElement('div');
+      btn.className = 'month-circle';
+      btn.textContent = month;
+      btn.onclick = () => showMonth(month, btn);
+      grid.appendChild(btn);
+    });
+  }
+
+  function showMonth(month, el) {
+    if (activeMonth === el) {
+      el.classList.remove('active');
+      activeMonth = null;
+      details.innerHTML = '<p class="empty">माथि कुनै महिनामा थिच्नुहोस् 👆</p>';
+      return;
+    }
+    activeMonth = el;
+    document.querySelectorAll('.month-circle').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+
+    const data = calendarData[month];
+    const section = (title, icon, items, color) => `
+      <div class="section">
+        <h3 style="color:${color}"><span class="icon">${icon}</span> ${title}</h3>
+        <ul class="list">${items.map(i => `<li>${i}</li>`).join('')}</ul>
+      </div>
+    `;
+
+    details.innerHTML = `
+      <h2>📅 ${month} महिना</h2>
+      ${section('रोप्ने / लगाउने', '🌱', data.planting, '#4caf50')}
+      ${section('मलखाद / गोडाइ', '🌿', data.fertilizer, '#8d6e63')}
+      ${section('बाली व्यवस्थापन', '⚙️', data.management, '#f57c00')}
+      ${section('बाली उठाउने', '🌾', data.harvest, '#d32f2f')}
+    `;
+    details.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  renderGrid();
+</script>
+
+</body>
+</html>
